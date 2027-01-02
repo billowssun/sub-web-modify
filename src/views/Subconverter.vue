@@ -145,7 +145,7 @@
                               <el-checkbox v-model="form.tpl.clash.doh" label="Clash.DoH"></el-checkbox>
                             </el-col>
                             <el-col :span="12">
-                              <el-checkbox v-model="form.appendType" label="插入节点类型"></el-checkbox>
+                              <el-checkbox v-model="form.diydns" label="开启私有化DNS"></el-checkbox>
                             </el-col>
                           </el-row>
                           <el-row :gutter="10">
@@ -174,9 +174,10 @@
                           </el-row>
                           <el-row :gutter="10">
                             <el-col :span="12">
-                              <div style="margin-left: 35%">
-                                <el-checkbox v-model="form.tpl.singbox.ipv6" label="Sing-Box支持IPV6"></el-checkbox>
-                              </div>
+                              <el-checkbox v-model="form.appendType" label="插入节点类型"></el-checkbox>
+                            </el-col>
+                            <el-col :span="12">
+                                <el-checkbox v-model="form.tpl.singbox.ipv6" label="SingBox-IPV6"></el-checkbox>
                             </el-col>
                           </el-row>
                           <el-button slot="reference">更多选项</el-button>
@@ -451,9 +452,10 @@ export default {
       options: {
         clientTypes: {
           Clash: "clash",
-          ShadowRocket: "shadowrocket",
-          "Surge4/5": "surge&ver=4",
           "Sing-Box": "singbox",
+          "Sing-Box-1.15": "singbox&singbox_version=1.15",
+          ShadowRocket: "shadowrocket",
+          "Surge5/6": "surge&ver=5",
           V2Ray: "v2ray",
           Trojan: "trojan",
           ShadowsocksR: "ssr",
@@ -463,8 +465,8 @@ export default {
           "Quantumult X": "quanx",
           Loon: "loon",
           Mellow: "mellow",
+          Surge4: "surge&ver=4",
           Surge3: "surge&ver=3",
-          Surge2: "surge&ver=2",
           ClashR: "clashr",
           "Shadowsocks(SIP002)": "ss",
           "Shadowsocks Android(SIP008)": "sssub",
@@ -492,11 +494,11 @@ export default {
             options: [
               {
                 label: "默认",
-                value: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_NoAuto.ini"
+                value: "https://raw.githubusercontent.com/youshandefeiyang/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_NoAuto.ini"
               },
               {
                 label: "默认（自动测速）",
-                value: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini"
+                value: "https://raw.githubusercontent.com/youshandefeiyang/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini"
               },
               {
                 label: "默认（索尼电视专用）",
@@ -886,24 +888,25 @@ export default {
         clientType: "",
         customBackend: this.getUrlParam() == "" ? "https://api.v1.mk" : this.getUrlParam(),
         shortType: "https://v1.mk/short",
-        remoteConfig: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_NoAuto.ini",
+        remoteConfig: "https://raw.githubusercontent.com/youshandefeiyang/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_NoAuto.ini",
         excludeRemarks: "",
         includeRemarks: "",
         filename: "",
         rename: "",
         devid: "",
         interval: "",
-        diyua: "ShadowRocket",
+        diyua: "clash.meta/1.19.0",
         emoji: true,
         nodeList: false,
         extraset: false,
         tls13: false,
-        udp: false,
+        udp: true,
         xudp: false,
         tfo: false,
         sort: false,
         expand: true,
-        scv: false,
+        diydns: true,
+        scv: true,
         fdn: false,
         appendType: false,
         insert: false, // 是否插入默认订阅的节点，对应配置项 insert_url
@@ -1005,7 +1008,7 @@ export default {
       }
     },
     tanchuang() {
-      this.$alert(`<div style="text-align:center;font-size:15px"><strong><span style="font-size:20px">本站官方TG交流群：</span><span><a href="https://t.me/feiyangdigital" target="_blank" style="color:red;font-size:20px;text-decoration:none">点击加入</a></span></strong></br><strong><span style="font-size:20px">IEPL高端机场（<span style="color:blue">原生支持奈飞非自制剧、Disney Plus、HBO等各种流媒体，支持Chat-GPT和ISP住宅IP助力Tiktok等跨境贸易使用</span>）：</span><span><a href="https://www.mcwy.org" style="color:red;font-size:20px;text-decoration:none">点击注册</a></span></strong></br><strong><span style="font-size:20px">奈飞、ChatGPT合租（<span style="color:blue">优惠码：feiyang</span>）：</span><span><a href="https://hezu.v1.mk/" style="color:red;font-size:20px;text-decoration:none">点击上车</a></span></strong></br><strong><span style="font-size:20px">115蓝光4K原盘内部资源群：</span><span><a href="https://readme.115vip.shop/" target="_blank" style="color:red;font-size:20px;text-decoration:none">点击查看</a></span></strong></br>本站服务器赞助机场-牧场物语，是一家拥有BGP中继+IEPL企业级内网专线的高端机场，适合各个价位要求的用户，<strong>采用最新Vless Encryption量子加密协议，在众多机场不稳定的今天，依旧生龙活虎，Vless Encryption量子加密协议+企业级跨境专线，是当下恶劣环境的最优解</strong>，牧场物语采用最新的奈飞非自制剧解决方案，出口随机更换IP，确保尽可能的每个用户可以用上独立IP，以此来稳定解决奈飞非自制剧的封锁，并推出7*24小时奈飞非自制剧节点自动检测系统，用户再也不用自己手动一个个的乱试节点了，目前牧场的新加坡，台湾等节区域点均可做到24H稳定非自制剧观看，支持Chat-GPT和ISP住宅IP助力Tiktok等跨境贸易使用！</br></div>`, '信息面板', {
+      this.$alert(`<div style="color:black;text-align:center;font-size:15px"><strong><span style="font-size:15px">本站官方TG交流群：</span><span><a href="https://t.me/feiyangdigital" target="_blank" style="color:red;font-size:15px;text-decoration:none">点击加入</a></span></strong></br><strong><span style="font-size:15px">老牌高端机场Rancho（<span style="color:blue">拥有数十不同国家节点，全部原生解锁支持奈飞、迪士尼、HBO等各种流媒体，全部套餐节点支持Chat GPT等各种AI，支持ISP住宅IP助力Tiktok等跨境贸易使用，采用最新Vless Encryption量子加密协议和AnyTLS双协议，在众多机场不稳定的今天，依旧生龙活虎，Vless Encryption量子加密协议和AnyTLS双协议+企业级跨境专线，是当下恶劣环境的最优解，全部套餐购买后直接赠送Emby影音服务，最高可体验4K杜比视界画展，媲美奈飞4K杜比视界，免费给购买了任意套餐的用户开放，稳定运营五年未跑路，在今年大多数机场纷纷倒闭的情况下，依旧坚挺扩张，还推出了包括Android TV在内的一键客户端，方便电视用户遥控操作，非常便利，强烈推荐，非常值得购买！</span>：<span><a href="https://www.mcwy.org" target="_blank" style="color:red;font-size:15px;text-decoration:none">点击注册</a></span></strong></br><strong><span style="font-size:15px">115蓝光4K原盘内部资源群</span></strong>）：</span><strong><span><a href="https://readme.115vip.shop/" target="_blank" style="color:red;font-size:15px;text-decoration:none">点击查看</a></span></strong></br><strong><span style="font-size:15px">奈飞、ChatGPT合租（<span style="color:blue">优惠码：feiyang</span>）：</span><span><a href="https://hezu.v1.mk/" style="color:red;font-size:15px;text-decoration:none">点击上车</a></span></strong></br><strong><span style="font-size:15px">Apple外区ID、IOS小火箭等：</span><span><a href="https://fk.myue.club" style="color:red;font-size:15px;text-decoration:none">点击查看</a></span></strong></br></div>`, '信息面板', {
         confirmButtonText: '确定',
         dangerouslyUseHTMLString: true,
         customClass: 'msgbox'
@@ -1101,6 +1104,10 @@ export default {
       if (this.form.appendType) {
         this.customSubUrl +=
             "&append_type=" + this.form.appendType.toString();
+      }
+      if (this.form.diydns) {
+        this.customSubUrl +=
+            "&diydns=" + this.form.diydns.toString();
       }
       if (this.form.tls13) {
         this.customSubUrl +=
@@ -1254,7 +1261,7 @@ export default {
             this.form.clientType = target + "&ver=" + param.get("ver");
           } else if (target === 'surge') {
             //类型为surge,没有ver
-            this.form.clientType = target + "&ver=4"
+            this.form.clientType = target + "&ver=5"
           } else {
             //类型为其他
             this.form.clientType = target;
@@ -1289,6 +1296,9 @@ export default {
         }
         if (param.get("append_type")) {
           this.form.appendType = param.get("append_type") === 'true';
+        }
+        if (param.get("diydns")) {
+          this.form.diydns = param.get("diydns") === 'true';
         }
         if (param.get("tls13")) {
           this.form.tls13 = param.get("tls13");
@@ -1407,7 +1417,7 @@ export default {
             this.backendVersion = this.backendVersion.replace("subconverter", "SubConverter");
             let a = this.form.customBackend.indexOf("api.v1.mk") !== -1 || this.form.customBackend.indexOf("url.v1.mk") !== -1;
             let b = this.form.customBackend.indexOf("127.0.0.1") !== -1;
-            a ? this.$message.success(`${this.backendVersion}` + "肥羊负载均衡增强版后端，已屏蔽免费节点池（会返回403），额外支持Vless Reality/Encryption/xhttp+AnyTLS+TUIC+Mieru订阅转换") : b ? this.$message.success(`${this.backendVersion}` + "本地局域网自建版后端") : this.$message.success(`${this.backendVersion}` + "官方原版后端不支持vless/hysteria/anytls等订阅转换");
+            a ? this.$message.success(`${this.backendVersion}` + "肥羊负载均衡增强版后端，已屏蔽免费节点池（会返回403），额外支持Vless Reality/Encryption/xhttp+AnyTLS+TUIC+Mieru订阅转换，默认支持高端机场私有DNS") : b ? this.$message.success(`${this.backendVersion}` + "本地局域网自建版后端") : this.$message.success(`${this.backendVersion}` + "官方原版后端不支持vless/hysteria等订阅转换，也不支持高端机场私有DNS");
           })
           .catch(() => {
             this.$message.error("请求SubConverter版本号返回数据失败，该后端不可用！");
