@@ -1,3 +1,26 @@
+# 国内搜索引擎不收录：百度、搜狗、360、神马、头条、花瓣、中国搜索、宜搜、有道
+User-agent: Baiduspider
+User-agent: Baiduspider-render
+User-agent: Baiduspider-image
+User-agent: Baiduspider-video
+User-agent: Sogou web spider
+User-agent: Sogou inst spider
+User-agent: Sogou Pic Spider
+User-agent: Sogou News Spider
+User-agent: 360Spider
+User-agent: 360Spider-Image
+User-agent: 360Spider-Video
+User-agent: HaosouSpider
+User-agent: YisouSpider
+User-agent: Bytespider
+User-agent: ToutiaoSpider
+User-agent: PetalBot
+User-agent: ChinasoSpider
+User-agent: EasouSpider
+User-agent: YoudaoBot
+Disallow: /
+
+# 其他搜索引擎（谷歌、必应等）照常
 User-agent: *
 Allow: /
 

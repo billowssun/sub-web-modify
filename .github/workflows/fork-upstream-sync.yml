@@ -85,6 +85,17 @@ jobs:
           grep -qF 'noindex' dist/_headers || fail '_headers 里没有预览网址的收录规则'
           if grep -rlE --include='*.html' '<script[^>]+src=["'"'"']?(https?:)?//' dist; then fail '网页里又出现了外部脚本'; fi
           if grep -rlE --include='*.html' --include='*.js' 'googletagmanager\.com|google-analytics\.com|cloud\.umami\.is|hm\.baidu\.com|clarity\.ms|googlesyndication\.com' dist; then fail '访客统计或广告又回来了'; fi
+          python3 - <<'PY' || fail 'robots.txt 变了：国内爬虫没拦住，或者谷歌、必应被拦了'
+          from urllib.robotparser import RobotFileParser
+          rules = RobotFileParser()
+          rules.parse(open('dist/robots.txt', encoding='utf-8').read().splitlines())
+          home = 'https://sub.pddshop.cc/'
+          blocked = ['Baiduspider', 'Sogou web spider', 'Sogou inst spider', '360Spider', 'HaosouSpider', 'YisouSpider', 'Bytespider', 'ToutiaoSpider', 'PetalBot']
+          assert not any(rules.can_fetch(bot, home) for bot in blocked)
+          assert all(rules.can_fetch(bot, home) for bot in ['Googlebot', 'bingbot', 'DuckDuckBot'])
+          PY
+          if grep -qi 'noindex' "$page"; then fail '首页带了 noindex，谷歌也会搜不到'; fi
+          grep -qE '^ *scv: false,' src/views/Subconverter.vue || fail '跳过证书验证又成了默认打开'
           if grep -qE 'this\.tanchuang\(' src/views/Subconverter.vue; then fail '广告弹窗又回来了'; fi
 
   publish:
