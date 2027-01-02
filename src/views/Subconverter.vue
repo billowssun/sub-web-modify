@@ -906,7 +906,7 @@ export default {
         sort: false,
         expand: true,
         diydns: true,
-        scv: true,
+        scv: false,
         fdn: false,
         appendType: false,
         insert: false, // 是否插入默认订阅的节点，对应配置项 insert_url
