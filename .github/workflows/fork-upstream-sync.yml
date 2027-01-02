@@ -1,0 +1,119 @@
+# 自动把上游的更新合并进来，保留这个部署自己的改动。
+# 先在只读环境里合并、构建、检查，全部通过才推送；有冲突或检查不过就什么都不推，网站停在旧版。
+name: Fork upstream sync
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/fork-upstream-sync.yml']
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: fork-upstream-sync
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  UPSTREAM: https://github.com/youshandefeiyang/sub-web-modify.git
+  UPSTREAM_REF: refs/heads/master
+  PUBLISH_BRANCH: master
+jobs:
+  validate:
+    if: github.repository == 'billowssun/sub-web-modify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      base: ${{ steps.merge.outputs.base }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        name: Merge upstream in a disposable checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags "$UPSTREAM" "$UPSTREAM_REF"
+          base=$(git rev-parse HEAD)
+          upstream=$(git rev-parse FETCH_HEAD)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$upstream" "$base"; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          common=$(git merge-base "$base" "$upstream")
+          if ! git diff --quiet "$common" "$upstream" -- .github/workflows; then
+            echo '::error::上游改了自动任务（.github/workflows），请先看过再手动合并。'
+            exit 1
+          fi
+          git -c core.hooksPath=/dev/null -c user.name="Sync Validation" -c user.email="sync-validation@users.noreply.github.com" merge --no-commit --no-ff "$upstream"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.merge.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          node-version: '20'
+      - name: Build the way Cloudflare Pages does
+        if: steps.merge.outputs.changed == 'true' || github.event_name != 'schedule'
+        shell: bash
+        env:
+          CI: 'true'
+          CF_PAGES: '1'
+        run: |
+          set -euo pipefail
+          npx --yes yarn@1.22.22 install --frozen-lockfile
+          npx --yes yarn@1.22.22 build
+      - name: Check that our own changes survived
+        if: steps.merge.outputs.changed == 'true' || github.event_name != 'schedule'
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          page=dist/index.html
+          grep -qF 'href="https://sub.pddshop.cc/"' "$page" || fail '首页里没有本站的规范网址'
+          grep -qF 'https://sub.pddshop.cc/og.jpg' "$page" || fail '首页里没有本站的分享图'
+          grep -qF '<h1' "$page" || fail '首页源码里没有正文'
+          [[ -s dist/og.jpg ]] || fail '分享图不见了'
+          grep -qF 'https://sub.pddshop.cc/sitemap.xml' dist/robots.txt || fail 'robots.txt 不是本站的'
+          grep -qF 'https://sub.pddshop.cc/' dist/sitemap.xml || fail 'sitemap.xml 不是本站的'
+          grep -qF 'noindex' dist/_headers || fail '_headers 里没有预览网址的收录规则'
+          if grep -rlE --include='*.html' '<script[^>]+src=["'"'"']?(https?:)?//' dist; then fail '网页里又出现了外部脚本'; fi
+          if grep -rlE --include='*.html' --include='*.js' 'googletagmanager\.com|google-analytics\.com|cloud\.umami\.is|hm\.baidu\.com|clarity\.ms|googlesyndication\.com' dist; then fail '访客统计或广告又回来了'; fi
+          if grep -qE 'this\.tanchuang\(' src/views/Subconverter.vue; then fail '广告弹窗又回来了'; fi
+
+  publish:
+    needs: validate
+    if: needs.validate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish only the tested merge
+        shell: bash
+        env:
+          EXPECTED_BASE: ${{ needs.validate.outputs.base }}
+          EXPECTED_UPSTREAM: ${{ needs.validate.outputs.upstream }}
+          EXPECTED_TREE: ${{ needs.validate.outputs.tree }}
+          PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_BASE" ]]
+          git fetch --no-tags "$UPSTREAM" "$UPSTREAM_REF"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$EXPECTED_UPSTREAM" ]]
+          git -c core.hooksPath=/dev/null -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' merge --no-ff -m "chore: sync upstream ${EXPECTED_UPSTREAM:0:12}" "$EXPECTED_UPSTREAM"
+          [[ "$(git rev-parse 'HEAD^{tree}')" == "$EXPECTED_TREE" ]]
+          auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c core.hooksPath=/dev/null -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$PUBLISH_BRANCH"
